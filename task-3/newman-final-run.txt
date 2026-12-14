@@ -1,0 +1,283 @@
+newman run fx-rates.postman_collection.json -e fx-rates.postman_environment.json -d rates-data.csv
+newman
+
+FX Rates - open.er-api.com
+
+Iteration 1/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 753ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] Response time is under 2000 ms
+  ✓  [USD] Content-Type is JSON
+  ✓  [USD] Body matches the expected schema
+  ✓  [USD] result is "success" and base_code matches the request
+  ✓  [USD] Rate of the base currency to itself is exactly 1
+  ✓  [USD] All expected target currencies are present: EUR, GBP, SAR, AED, PKR, JPY
+  ✓  [USD] Every rate is a positive, finite number
+  ✓  [USD] USD->SAR is inside the sanity band 3.7 to 3.8
+  ✓  [USD] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [USD] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[USD] USD->SAR = 3.75, 166 currencies, updated Thu, 10 Dec 2026 00:0
+  │ 2:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/SAR [200 OK, 3.3kB, 148ms]
+  ✓  [SAR] Status is 200
+  ✓  [SAR] base_code is SAR
+  ✓  [USD] Captured USD->SAR rate is available from the previous request
+  ✓  [USD] Round trip USD->SAR->USD is 1 within 0.5%
+  ┌
+  │ '[USD] round trip via SAR: 3.75 x 0.266667 = 1.00000125 (same snapsho
+  │ t: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+  GET https://open.er-api.com/v6/latest/usd [200 OK, 3.27kB, 149ms]
+  ✓  Lowercase "usd" is accepted (status 200)
+  ✓  Provider normalises it: base_code is "USD"
+
+↳ 04 Negative - unsupported currency code
+  GET https://open.er-api.com/v6/latest/XYZ [200 OK, 360B, 155ms]
+  ┌
+  │ 'Unsupported code XYZ: HTTP 200, body {"result":"error","error-type":
+  │ "unsupported-code"}'
+  └
+  ✓  Unsupported code "XYZ" returns HTTP 200 (observed: the error is only in the body)
+  ✓  Content-Type is JSON, so the client can read the error
+  ✓  Body is {"result":"error","error-type":"unsupported-code"}
+  ✓  No rates and no base_code are returned
+
+↳ 05 Negative - malformed currency code
+  GET https://open.er-api.com/v6/latest/US1 [404 Not Found, 325B, 154ms]
+  ┌
+  │ 'Malformed code US1: HTTP 404, body <html>\r\n' +
+  │   '<head><title>404 Not Found</title></head>\r\n' +
+  │   '<body>\r\n' +
+  │   '<center><h1>404 Not Found</h1></center>\r\n' +
+  │   '<hr><center>nginx</center>\r\n' +
+  │   '</body>\r\n' +
+  │   '</html>\r\n'
+  └
+  ✓  Malformed code "US1" returns HTTP 404
+  ✓  Body is an HTML error page, not the API's JSON error format
+  ✓  No rates are returned
+
+Iteration 2/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/EUR [200 OK, 3.34kB, 154ms]
+  ✓  [EUR] Status is 200
+  ✓  [EUR] Response time is under 2000 ms
+  ✓  [EUR] Content-Type is JSON
+  ✓  [EUR] Body matches the expected schema
+  ✓  [EUR] result is "success" and base_code matches the request
+  ✓  [EUR] Rate of the base currency to itself is exactly 1
+  ✓  [EUR] All expected target currencies are present: USD, GBP, SAR, AED, PKR, JPY
+  ✓  [EUR] Every rate is a positive, finite number
+  ✓  [EUR] EUR->USD is inside the sanity band 0.8 to 1.5
+  ✓  [EUR] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [EUR] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[EUR] EUR->USD = 1.088298, 166 currencies, updated Thu, 10 Dec 2026 
+  │ 00:02:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 149ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] base_code is USD
+  ✓  [EUR] Captured EUR->USD rate is available from the previous request
+  ✓  [EUR] Round trip EUR->USD->EUR is 1 within 0.5%
+  ┌
+  │ '[EUR] round trip via USD: 1.088298 x 0.919055 = 1.00020571839 (same 
+  │ snapshot: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+
+↳ 04 Negative - unsupported currency code
+
+↳ 05 Negative - malformed currency code
+
+Iteration 3/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/GBP [200 OK, 3.34kB, 151ms]
+  ✓  [GBP] Status is 200
+  ✓  [GBP] Response time is under 2000 ms
+  ✓  [GBP] Content-Type is JSON
+  ✓  [GBP] Body matches the expected schema
+  ✓  [GBP] result is "success" and base_code matches the request
+  ✓  [GBP] Rate of the base currency to itself is exactly 1
+  ✓  [GBP] All expected target currencies are present: USD, EUR, SAR, AED, PKR, JPY
+  ✓  [GBP] Every rate is a positive, finite number
+  ✓  [GBP] GBP->USD is inside the sanity band 1 to 1.7
+  ✓  [GBP] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [GBP] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[GBP] GBP->USD = 1.304264, 166 currencies, updated Thu, 10 Dec 2026 
+  │ 00:02:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 153ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] base_code is USD
+  ✓  [GBP] Captured GBP->USD rate is available from the previous request
+  ✓  [GBP] Round trip GBP->USD->GBP is 1 within 0.5%
+  ┌
+  │ '[GBP] round trip via USD: 1.304264 x 0.766716 = 1.000000077024 (same
+  │  snapshot: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+
+↳ 04 Negative - unsupported currency code
+
+↳ 05 Negative - malformed currency code
+
+Iteration 4/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/SAR [200 OK, 3.3kB, 155ms]
+  ✓  [SAR] Status is 200
+  ✓  [SAR] Response time is under 2000 ms
+  ✓  [SAR] Content-Type is JSON
+  ✓  [SAR] Body matches the expected schema
+  ✓  [SAR] result is "success" and base_code matches the request
+  ✓  [SAR] Rate of the base currency to itself is exactly 1
+  ✓  [SAR] All expected target currencies are present: USD, EUR, GBP, AED, PKR, JPY
+  ✓  [SAR] Every rate is a positive, finite number
+  ✓  [SAR] SAR->USD is inside the sanity band 0.26 to 0.27
+  ✓  [SAR] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [SAR] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[SAR] SAR->USD = 0.266667, 166 currencies, updated Thu, 10 Dec 2026 
+  │ 00:02:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 155ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] base_code is USD
+  ✓  [SAR] Captured SAR->USD rate is available from the previous request
+  ✓  [SAR] Round trip SAR->USD->SAR is 1 within 0.5%
+  ┌
+  │ '[SAR] round trip via USD: 0.266667 x 3.75 = 1.00000125 (same snapsho
+  │ t: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+
+↳ 04 Negative - unsupported currency code
+
+↳ 05 Negative - malformed currency code
+
+Iteration 5/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/AED [200 OK, 3.31kB, 148ms]
+  ✓  [AED] Status is 200
+  ✓  [AED] Response time is under 2000 ms
+  ✓  [AED] Content-Type is JSON
+  ✓  [AED] Body matches the expected schema
+  ✓  [AED] result is "success" and base_code matches the request
+  ✓  [AED] Rate of the base currency to itself is exactly 1
+  ✓  [AED] All expected target currencies are present: USD, EUR, GBP, SAR, PKR, JPY
+  ✓  [AED] Every rate is a positive, finite number
+  ✓  [AED] AED->USD is inside the sanity band 0.27 to 0.275
+  ✓  [AED] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [AED] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[AED] AED->USD = 0.272294, 166 currencies, updated Thu, 10 Dec 2026 
+  │ 00:02:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 150ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] base_code is USD
+  ✓  [AED] Captured AED->USD rate is available from the previous request
+  ✓  [AED] Round trip AED->USD->AED is 1 within 0.5%
+  ┌
+  │ '[AED] round trip via USD: 0.272294 x 3.6725 = 0.9999997149999998 (sa
+  │ me snapshot: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+
+↳ 04 Negative - unsupported currency code
+
+↳ 05 Negative - malformed currency code
+
+Iteration 6/6
+
+❏ Rates by base currency (data-driven)
+↳ 01 Get latest rates for {{baseCurrency}}
+  GET https://open.er-api.com/v6/latest/PKR [200 OK, 3.21kB, 156ms]
+  ✓  [PKR] Status is 200
+  ✓  [PKR] Response time is under 2000 ms
+  ✓  [PKR] Content-Type is JSON
+  ✓  [PKR] Body matches the expected schema
+  ✓  [PKR] result is "success" and base_code matches the request
+  ✓  [PKR] Rate of the base currency to itself is exactly 1
+  ✓  [PKR] All expected target currencies are present: USD, EUR, GBP, SAR, AED, JPY
+  ✓  [PKR] Every rate is a positive, finite number
+  ✓  [PKR] PKR->USD is inside the sanity band 0.002 to 0.006
+  ✓  [PKR] Rates are fresh: last update within 48 h, next update after last update
+  ✓  [PKR] Endpoint is not marked end-of-life (time_eol_unix = 0)
+  ┌
+  │ '[PKR] PKR->USD = 0.00362, 166 currencies, updated Thu, 10 Dec 2026 0
+  │ 0:02:32 +0000'
+  └
+
+↳ 02 Reverse rate check via {{pairCurrency}}
+  GET https://open.er-api.com/v6/latest/USD [200 OK, 3.27kB, 152ms]
+  ✓  [USD] Status is 200
+  ✓  [USD] base_code is USD
+  ✓  [PKR] Captured PKR->USD rate is available from the previous request
+  ✓  [PKR] Round trip PKR->USD->PKR is 1 within 0.5%
+  ┌
+  │ '[PKR] round trip via USD: 0.00362 x 276.248709 = 1.00002032658 (same
+  │  snapshot: true)'
+  └
+
+❏ Input handling (first iteration only)
+↳ 03 Lowercase base code is normalised
+
+↳ 04 Negative - unsupported currency code
+
+↳ 05 Negative - malformed currency code
+
+┌─────────────────────────┬─────────────────────┬────────────────────┐
+│                         │            executed │             failed │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              iterations │                   6 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│                requests │                  15 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│            test-scripts │                  15 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│      prerequest-scripts │                  18 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              assertions │                  99 │                  0 │
+├─────────────────────────┴─────────────────────┴────────────────────┤
+│ total run duration: 3.4s                                           │
+├────────────────────────────────────────────────────────────────────┤
+│ total data received: 38.86kB (approx)                              │
+├────────────────────────────────────────────────────────────────────┤
+│ average response time: 192ms [min: 148ms, max: 753ms, s.d.: 149ms] │
+└────────────────────────────────────────────────────────────────────┘

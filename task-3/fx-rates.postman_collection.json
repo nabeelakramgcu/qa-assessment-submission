@@ -1,0 +1,405 @@
+{
+  "info": {
+    "_postman_id": "c904a6ff-44f9-4d66-a120-f0ec44d4d35d",
+    "name": "FX Rates - open.er-api.com",
+    "description": "Indicative FX rates checks for a banking app. Provider: https://open.er-api.com/v6 (ExchangeRate-API open access). Run with the data file rates-data.csv to repeat requests 01-02 for each base currency. See README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Rates by base currency (data-driven)",
+      "item": [
+        {
+          "name": "01 Get latest rates for {{baseCurrency}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base     = String(pm.variables.get(\"baseCurrency\")).toUpperCase();",
+                  "const targets  = String(pm.variables.get(\"targetCurrencies\")).split(\"|\").map(s => s.trim()).filter(Boolean);",
+                  "const pair     = String(pm.variables.get(\"pairCurrency\")).toUpperCase();",
+                  "const pairMin  = parseFloat(pm.variables.get(\"pairMin\"));",
+                  "const pairMax  = parseFloat(pm.variables.get(\"pairMax\"));",
+                  "const maxMs    = parseInt(pm.environment.get(\"maxResponseTimeMs\"), 10);",
+                  "const maxAgeH  = parseFloat(pm.environment.get(\"maxRateAgeHours\"));",
+                  "",
+                  "pm.test(`[${base}] Status is 200`, () => pm.response.to.have.status(200));",
+                  "pm.test(`[${base}] Response time is under ${maxMs} ms`, () => pm.expect(pm.response.responseTime).to.be.below(maxMs));",
+                  "pm.test(`[${base}] Content-Type is JSON`, () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "",
+                  "let body = {};",
+                  "try { body = pm.response.json(); } catch (e) { pm.test(`[${base}] Body is valid JSON`, () => { throw e; }); }",
+                  "",
+                  "const schema = {",
+                  "    type: \"object\",",
+                  "    required: [\"result\", \"base_code\", \"time_last_update_unix\", \"time_next_update_unix\", \"time_eol_unix\", \"rates\"],",
+                  "    properties: {",
+                  "        result: { type: \"string\", enum: [\"success\"] },",
+                  "        base_code: { type: \"string\", pattern: \"^[A-Z]{3}$\" },",
+                  "        time_last_update_unix: { type: \"integer\" },",
+                  "        time_next_update_unix: { type: \"integer\" },",
+                  "        time_eol_unix: { type: \"integer\" },",
+                  "        rates: {",
+                  "            type: \"object\",",
+                  "            minProperties: 100,",
+                  "            propertyNames: { pattern: \"^[A-Z]{3}$\" },",
+                  "            additionalProperties: { type: \"number\", exclusiveMinimum: 0 }",
+                  "        }",
+                  "    }",
+                  "};",
+                  "pm.test(`[${base}] Body matches the expected schema`, () => pm.response.to.have.jsonSchema(schema));",
+                  "",
+                  "pm.test(`[${base}] result is \"success\" and base_code matches the request`, () => {",
+                  "    pm.expect(body.result).to.eql(\"success\");",
+                  "    pm.expect(body.base_code).to.eql(base);",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] Rate of the base currency to itself is exactly 1`, () => {",
+                  "    pm.expect(body.rates[base]).to.eql(1);",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] All expected target currencies are present: ${targets.join(\", \")}`, () => {",
+                  "    targets.forEach(c => pm.expect(body.rates, `missing ${c}`).to.have.property(c));",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] Every rate is a positive, finite number`, () => {",
+                  "    Object.entries(body.rates || {}).forEach(([c, v]) => {",
+                  "        pm.expect(v, `${c} is not a number`).to.be.a(\"number\");",
+                  "        pm.expect(Number.isFinite(v) && v > 0, `${c} = ${v}`).to.be.true;",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] ${base}->${pair} is inside the sanity band ${pairMin} to ${pairMax}`, () => {",
+                  "    pm.expect(body.rates[pair]).to.be.within(pairMin, pairMax);",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] Rates are fresh: last update within ${maxAgeH} h, next update after last update`, () => {",
+                  "    const nowSec = Date.now() / 1000;",
+                  "    const ageHours = (nowSec - body.time_last_update_unix) / 3600;",
+                  "    pm.expect(ageHours, `rates are ${ageHours.toFixed(1)} h old`).to.be.below(maxAgeH);",
+                  "    pm.expect(ageHours, \"last update is in the future\").to.be.above(-0.25);",
+                  "    pm.expect(body.time_next_update_unix).to.be.above(body.time_last_update_unix);",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] Endpoint is not marked end-of-life (time_eol_unix = 0)`, () => {",
+                  "    pm.expect(body.time_eol_unix).to.eql(0);",
+                  "});",
+                  "",
+                  "// Capture: the base->pair rate, used by the next request to check the reverse rate.",
+                  "if (body.rates && typeof body.rates[pair] === \"number\") {",
+                  "    pm.collectionVariables.set(\"capturedPairRate\", body.rates[pair]);",
+                  "    pm.collectionVariables.set(\"capturedLastUpdateUnix\", body.time_last_update_unix);",
+                  "} else {",
+                  "    pm.collectionVariables.unset(\"capturedPairRate\");",
+                  "}",
+                  "console.log(`[${base}] ${base}->${pair} = ${body.rates && body.rates[pair]}, ${Object.keys(body.rates || {}).length} currencies, updated ${body.time_last_update_utc}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/latest/{{baseCurrency}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "latest",
+                "{{baseCurrency}}"
+              ]
+            },
+            "description": "Validates status, response time, schema, target currencies, sane values and freshness. Captures the base->pair rate."
+          },
+          "response": []
+        },
+        {
+          "name": "02 Reverse rate check via {{pairCurrency}}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base     = String(pm.variables.get(\"baseCurrency\")).toUpperCase();",
+                  "const pair     = String(pm.variables.get(\"pairCurrency\")).toUpperCase();",
+                  "const captured = parseFloat(pm.collectionVariables.get(\"capturedPairRate\"));",
+                  "const tol      = parseFloat(pm.environment.get(\"crossRateTolerance\"));",
+                  "",
+                  "pm.test(`[${pair}] Status is 200`, () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(`[${pair}] base_code is ${pair}`, () => pm.expect(body.base_code).to.eql(pair));",
+                  "",
+                  "pm.test(`[${base}] Captured ${base}->${pair} rate is available from the previous request`, () => {",
+                  "    pm.expect(captured, \"run request 01 first\").to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(`[${base}] Round trip ${base}->${pair}->${base} is 1 within ${tol * 100}%`, () => {",
+                  "    const reverse = body.rates[base];",
+                  "    const product = captured * reverse;",
+                  "    pm.expect(Math.abs(product - 1), `${captured} x ${reverse} = ${product}`).to.be.at.most(tol);",
+                  "});",
+                  "",
+                  "const sameSnapshot = body.time_last_update_unix === parseInt(pm.collectionVariables.get(\"capturedLastUpdateUnix\"), 10);",
+                  "console.log(`[${base}] round trip via ${pair}: ${captured} x ${body.rates[base]} = ${captured * body.rates[base]} (same snapshot: ${sameSnapshot})`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/latest/{{pairCurrency}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "latest",
+                "{{pairCurrency}}"
+              ]
+            },
+            "description": "Uses the rate captured in 01. base->pair x pair->base must be 1 within tolerance."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Input handling (first iteration only)",
+      "item": [
+        {
+          "name": "03 Lowercase base code is normalised",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Runs only in the first iteration. The data file drives the positive requests;",
+                  "// these checks do not depend on the base currency, so running them 6 times adds nothing.",
+                  "// Needs Postman 10.x+ or Newman 6.1+ (pm.execution.skipRequest).",
+                  "if (pm.info.iteration > 0) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const input = String(pm.environment.get(\"lowercaseBase\"));",
+                  "pm.test(`Lowercase \"${input}\" is accepted (status 200)`, () => pm.response.to.have.status(200));",
+                  "pm.test(`Provider normalises it: base_code is \"${input.toUpperCase()}\"`, () => {",
+                  "    pm.expect(pm.response.json().base_code).to.eql(input.toUpperCase());",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/latest/{{lowercaseBase}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "latest",
+                "{{lowercaseBase}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "04 Negative - unsupported currency code",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Runs only in the first iteration. The data file drives the positive requests;",
+                  "// these checks do not depend on the base currency, so running them 6 times adds nothing.",
+                  "// Needs Postman 10.x+ or Newman 6.1+ (pm.execution.skipRequest).",
+                  "if (pm.info.iteration > 0) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.environment.get(\"unsupportedCurrency\");",
+                  "const expectedStatus = parseInt(pm.environment.get(\"expectedErrorStatus\"), 10);",
+                  "console.log(`Unsupported code ${code}: HTTP ${pm.response.code}, body ${pm.response.text()}`);",
+                  "",
+                  "// Observed on 10 Dec 2026: HTTP 200 with an error body. The error is signalled ONLY in the body.",
+                  "pm.test(`Unsupported code \"${code}\" returns HTTP ${expectedStatus} (observed: the error is only in the body)`, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "});",
+                  "pm.test(\"Content-Type is JSON, so the client can read the error\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test(`Body is {\"result\":\"error\",\"error-type\":\"unsupported-code\"}`, () => {",
+                  "    pm.expect(body.result).to.eql(\"error\");",
+                  "    pm.expect(body[\"error-type\"]).to.eql(\"unsupported-code\");",
+                  "});",
+                  "pm.test(\"No rates and no base_code are returned\", () => {",
+                  "    pm.expect(body).to.not.have.property(\"rates\");",
+                  "    pm.expect(body).to.not.have.property(\"base_code\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/latest/{{unsupportedCurrency}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "latest",
+                "{{unsupportedCurrency}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "05 Negative - malformed currency code",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Runs only in the first iteration. The data file drives the positive requests;",
+                  "// these checks do not depend on the base currency, so running them 6 times adds nothing.",
+                  "// Needs Postman 10.x+ or Newman 6.1+ (pm.execution.skipRequest).",
+                  "if (pm.info.iteration > 0) {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.environment.get(\"malformedCurrency\");",
+                  "console.log(`Malformed code ${code}: HTTP ${pm.response.code}, body ${pm.response.text()}`);",
+                  "",
+                  "const expectedStatus = parseInt(pm.environment.get(\"malformedExpectedStatus\"), 10);",
+                  "",
+                  "// Observed on 10 Dec 2026: HTTP 404 with the web server's HTML page (nginx), not the API's JSON error.",
+                  "pm.test(`Malformed code \"${code}\" returns HTTP ${expectedStatus}`, () => {",
+                  "    pm.response.to.have.status(expectedStatus);",
+                  "});",
+                  "pm.test(\"Body is an HTML error page, not the API's JSON error format\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "    pm.expect(() => JSON.parse(pm.response.text())).to.throw();",
+                  "});",
+                  "pm.test(\"No rates are returned\", () => {",
+                  "    pm.expect(pm.response.text()).to.not.include(\"\\\"rates\\\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/latest/{{malformedCurrency}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "latest",
+                "{{malformedCurrency}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseCurrency",
+      "value": "USD",
+      "description": "Default when run without a data file. The data file overrides it."
+    },
+    {
+      "key": "targetCurrencies",
+      "value": "EUR|GBP|SAR|AED|PKR|JPY"
+    },
+    {
+      "key": "pairCurrency",
+      "value": "SAR"
+    },
+    {
+      "key": "pairMin",
+      "value": "3.70"
+    },
+    {
+      "key": "pairMax",
+      "value": "3.80"
+    },
+    {
+      "key": "capturedPairRate",
+      "value": ""
+    },
+    {
+      "key": "capturedLastUpdateUnix",
+      "value": ""
+    }
+  ]
+}
