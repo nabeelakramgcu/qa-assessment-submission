@@ -12,16 +12,6 @@ Candidate: Nabeel · Domain: retail banking
 
 AI usage for all tasks is in [`ai-usage.md`](ai-usage.md).
 
-## Time spent
-
-| Task | Time |
-| --- | --- |
-| Task 1 | [fill in] |
-| Task 2 | [fill in] |
-| Task 3 | [fill in] |
-| Task 4 | [fill in] |
-| Task 5 | [fill in] |
-| Repository, evidence, README | [fill in] |
 
 ## Assumptions and questions
 
