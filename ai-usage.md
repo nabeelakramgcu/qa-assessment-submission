@@ -17,7 +17,7 @@ I can explain every decision in this repository. Where a choice came from the AI
 | 3 — API testing | Claude wrote the Postman collection, environment and data file, and checked the scripts against a local copy of the API. It also drafted the README and the Part B answers. | **Ran the collection against the real API with Newman.** My first run failed 2 checks and showed that the API returns HTTP 200 for an unsupported currency. Asked for the tests to be changed to match the real behaviour, then ran it again: 0 failures. |
 | 4 — Automation design | Claude drafted the design. Its first version used Playwright for Java. | **Changed the tool to Cypress**, which I know best, and set the structure I use in real projects: custom commands, page files, a locator config with fallbacks, a data loader per environment, and separate files for URLs, strings and fixtures. Asked for a clearer project structure. |
 | 5 — Release memo | Claude drafted the memo. | Checked it against the brief. Found that the draft missed "say what you would not measure" and had it added. Kept it within 1.5 pages. |
-| Packaging | Claude built the folders, README and PDFs. | I review the result, fill in my own time and environment details, and push it to GitHub myself. |
+| Packaging | Claude built the folders, README and PDFs. | I review the result, fill in my environment details, and push it to GitHub myself. |
 
 ## Prompts I used
 
