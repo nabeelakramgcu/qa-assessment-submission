@@ -25,7 +25,7 @@ What I saw from this API before writing the tests:
 | `fx-rates.postman_collection.json` | The collection (5 requests) |
 | `fx-rates.postman_environment.json` | Environment: URL, time limit, tolerances, negative codes |
 | `rates-data.csv` | 6 base currencies: USD, EUR, GBP, SAR, AED, PKR |
-| `newman-first-run.txt` | My first real run: 98 passed, 2 failed (the `XYZ` status) |
+| `newman-first-run.txt` | My first real run: 98 checks, 2 failed (the `XYZ` status) |
 | `newman-final-run.txt` | Final run after fixing the tests: 99 passed, 0 failed |
 
 ### How to run
